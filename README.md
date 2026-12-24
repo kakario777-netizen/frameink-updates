@@ -1,6 +1,8 @@
 # FrameInk · 이미지 생성기 PC 업데이트
 
-[Windows용 0.21 업데이트 받기](https://raw.githubusercontent.com/kakario777-netizen/frameink-updates/main/FrameInk_Update_021.exe)
+[Windows용 0.21 ZIP 받기](https://github.com/kakario777-netizen/frameink-updates/raw/refs/heads/main/FrameInk_Update_021.zip) · 압축을 풀고 실행하세요.
+
+[실행 파일 직접 받기](https://raw.githubusercontent.com/kakario777-netizen/frameink-updates/main/FrameInk_Update_021.exe)
 
 기존 PC 0.16~0.20 설치본에 적용하는 업데이트입니다. 전체 설치 파일은 포함하지 않습니다.
 
