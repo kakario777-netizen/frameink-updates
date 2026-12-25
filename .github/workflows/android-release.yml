@@ -1,0 +1,39 @@
+name: Publish signed Android update
+on:
+  push:
+    branches: [main]
+    paths: ['android/*/release.sha256']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify package, version and signer, then publish APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          marker=$(git diff --diff-filter=A --name-only HEAD^ HEAD -- 'android/*/release.sha256')
+          [[ "$marker" =~ ^android/([0-9]{3,4})/release\.sha256$ ]]
+          num=${BASH_REMATCH[1]}
+          version=$((10#$num))
+          apk="FrameInk_Android_${num}.apk"
+          cat "android/$num"/part-[0-9][0-9][0-9] > "$apk"
+          expected=$(cat "$marker")
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+          echo "$expected  $apk" | sha256sum -c -
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$apk" > signer.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: ea421d0ca53e078f6408dfbc66b819dc3a15301f2e96ed712ee57342b927f6a2' signer.txt
+          "$tools/aapt2" dump badging "$apk" > badging.txt
+          grep -F "package: name='kr.local.frameink.s24.nas' versionCode='$version' versionName='0.$version'" badging.txt
+          unzip -Z1 "$apk" | awk '/(models12[.]tsv|[.](onnx|safetensors|fi|fib|pth|jks|pem|key))$/ {exit 1}'
+          tag="android-v0.$version"
+          gh release create "$tag" "$apk" --latest=false --target "$GITHUB_SHA" --title "이미지 생성기 Android 0.$version" --notes "앱 업데이트는 GitHub에서, 모델과 그림체는 개인 FTP에서 받습니다. 0.27은 APK를 직접 덮어 설치하세요. 사진·필터·영상 보조 모델은 별도입니다."
+          gh release view "$tag" --json assets --jq '.assets[].digest' | grep -Fx "sha256:$expected"
