@@ -1,0 +1,33 @@
+name: Publish S24 installer 0.43
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/s24-043.yml', 's24/043/release.sha256']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check exact signed installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=FrameInk_S24_043.apk
+          cat s24/043/part-??? > "$apk"
+          expected=b7703547c421f71013e5dd793f2220bc6c06b37244fae5232b060da5b4d99d44
+          echo "$expected  $apk" | sha256sum -c -
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$apk" > signer.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 300f6e86767a0d9b2aef847b942358c74ea38c4d9510b3427a78b2b5113730bd' signer.txt
+          "$tools/aapt2" dump badging "$apk" > badging.txt
+          grep -F "package: name='kr.local.frameink.s24.app' versionCode='43' versionName='0.43'" badging.txt
+          unzip -Z1 "$apk" | awk '/(models12[.]tsv|[.](safetensors|fi|fib|pth|jks|pem|key))$/ {exit 1}'
+      - name: Publish APK only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create npu-r0.43 FrameInk_S24_043.apk --latest=false --target "$GITHUB_SHA" --title "이미지 생성기 0.43 · Galaxy S24 Ultra" --notes "기존 앱과 별도로 설치됩니다. 자료를 백업하고 복원을 확인하기 전에는 이전 앱을 삭제하지 마세요. 실기기 NPU 성능은 검증 전입니다. 개인 비상업용 · Built on NVIDIA Cosmos."
