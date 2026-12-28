@@ -9,7 +9,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Check exact signed installer
@@ -20,8 +20,9 @@ jobs:
           cat s24/043/part-??? > "$apk"
           expected=b7703547c421f71013e5dd793f2220bc6c06b37244fae5232b060da5b4d99d44
           echo "$expected  $apk" | sha256sum -c -
-          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/apksigner" verify --print-certs "$apk" > signer.txt
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          if [ ! -x "$tools/apksigner" ]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"; fi
+          "$tools/apksigner" verify --print-certs "$apk" | tee signer.txt
           grep -Fx 'Signer #1 certificate SHA-256 digest: 300f6e86767a0d9b2aef847b942358c74ea38c4d9510b3427a78b2b5113730bd' signer.txt
           "$tools/aapt2" dump badging "$apk" > badging.txt
           grep -F "package: name='kr.local.frameink.s24.app' versionCode='43' versionName='0.43'" badging.txt
